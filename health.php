@@ -6,6 +6,11 @@ app_send_security_headers();
 header("Content-Type: text/plain; charset=UTF-8");
 header("Cache-Control: no-store");
 
+if (app_is_demo()) {
+    echo "ok";
+    exit;
+}
+
 try {
     app_db();
     echo "ok";

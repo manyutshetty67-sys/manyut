@@ -4,6 +4,12 @@ declare(strict_types=1);
 require __DIR__ . "/bootstrap.php";
 app_send_security_headers();
 
+if (app_is_demo()) {
+    http_response_code(410);
+    header("Content-Type: text/plain; charset=UTF-8");
+    exit("This public demo does not accept submissions. Do not enter real personal information.");
+}
+
 function reject_submission(string $message, int $status = 422): never
 {
     http_response_code($status);

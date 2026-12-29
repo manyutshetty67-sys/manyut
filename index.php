@@ -25,8 +25,16 @@ $csrfToken = app_csrf_token();
             <p>Please complete all the required information carefully.</p>
         </header>
 
+        <?php if (app_is_demo()): ?>
+            <div class="demo-notice" role="note">
+                <strong>Public demo only:</strong> Submissions are disabled and nothing is stored.
+                Do not enter real student or personal information.
+            </div>
+        <?php endif; ?>
+
         <form action="process.php" method="POST" enctype="multipart/form-data" id="regForm">
             <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+            <fieldset class="demo-form-fieldset" <?= app_is_demo() ? "disabled" : "" ?>>
             <section class="form-section">
                 <h2 class="section-title"><span>01</span> Personal Information</h2>
 
@@ -172,6 +180,7 @@ $csrfToken = app_csrf_token();
                 <button type="reset" class="reset-btn">Reset Form</button>
             </div>
             <p class="bottom-note">Student Admission Portal · Please review your details before submitting.</p>
+            </fieldset>
         </form>
     </section>
 </main>

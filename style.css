@@ -74,6 +74,24 @@ body {
     font-size: 14px;
 }
 
+.demo-notice {
+    margin: 0 0 25px;
+    padding: 15px 18px;
+    border: 1px solid #d7b76d;
+    border-radius: 10px;
+    background: #fff7df;
+    color: #66501d;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.demo-form-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
 .form-section { margin-top: 35px; }
 
 .section-title {

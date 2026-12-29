@@ -16,6 +16,11 @@ app_send_security_headers();
     <main class="result-card privacy-card">
         <h1>Privacy Notice</h1>
         <p class="result-message">This notice explains how the institution operating this portal handles admission applications.</p>
+        <?php if (app_is_demo()): ?>
+            <p class="demo-notice" role="note">
+                This public demo does not accept or store applications or photos. Do not enter real personal information.
+            </p>
+        <?php endif; ?>
         <div class="privacy-copy">
             <h2>Information collected</h2>
             <p>We collect the details entered in the application form, including contact and guardian details, academic information, and the uploaded photo.</p>

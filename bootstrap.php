@@ -12,6 +12,11 @@ function post_value(string $key): string
     return is_string($value) ? trim($value) : "";
 }
 
+function app_is_demo(): bool
+{
+    return getenv("APP_MODE") === "demo";
+}
+
 function app_send_security_headers(): void
 {
     header("X-Content-Type-Options: nosniff");
@@ -208,6 +213,11 @@ function app_delete_expired_applications(PDO $database): int
 
 function app_require_admin(): void
 {
+    if (app_is_demo()) {
+        http_response_code(404);
+        exit("Not found.");
+    }
+
     $expectedUsername = getenv("ADMIN_USERNAME");
     $expectedPassword = getenv("ADMIN_PASSWORD");
 

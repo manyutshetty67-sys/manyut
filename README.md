@@ -1,21 +1,17 @@
 # Student Admission Portal
 
-PHP admission form with private PostgreSQL storage for application details and photos.
+PHP admission form with a protected PostgreSQL-backed production mode and a non-collecting public demo mode.
 
-## Deploy to Render
+## Free Render demo
 
-The `render.yaml` Blueprint creates a Singapore web service, private PostgreSQL database, and hourly retention-cleanup job. Connect this GitHub repository to Render and apply the Blueprint. The minimum plans currently cost approximately $14/month before tax or additional usage: $7/month for the web service, $6/month for PostgreSQL, and at least $1/month for the cleanup job. Confirm current prices in Render before provisioning.
+The `render.yaml` Blueprint creates only a free Singapore web service. It sets `APP_MODE=demo`, which disables every submission and administration endpoint. The form controls are disabled, and the site warns visitors not to enter real personal information. Render's free web service may sleep when idle, so initial loads can be delayed.
 
-Render supplies `DATABASE_URL` and generates `ADMIN_PASSWORD`. The admin username is `admissions-admin`. Retrieve or rotate the generated password in the Render service's environment settings; do not add credentials to this repository.
+This demo has no database, does not retain applications or photos, and is not suitable for real admissions.
 
-Open `/admin.php` over HTTPS and authenticate with the configured admin credentials. Administrators can view application details and photos, and delete individual applications. Applications and photos are removed automatically after 180 days; the hourly cleanup job keeps deletion within one hour of the retention deadline.
+## Production deployment
 
-## Data handling
+Real admissions require durable private database hosting and a production web service. Configure a private PostgreSQL `DATABASE_URL`, `ADMIN_USERNAME`, and a strong `ADMIN_PASSWORD` (at least 32 characters), then unset `APP_MODE=demo`. Do not use Render's free PostgreSQL for real applications: free databases have limited lifetime and do not provide production-grade backups or availability.
 
-- Applicant details and photo bytes are stored in the private PostgreSQL database, not in the public `uploads/` directory.
-- Photos are checked and re-encoded before storage to strip metadata.
-- The public submission response shows only a random reference number, not the applicant's personal details.
-- The administration page uses HTTP Basic Authentication over Render HTTPS, and deletion requests require a CSRF token.
-- The privacy notice is a baseline. Replace it with the institution's approved notice and contact information before accepting real applications.
+The production mode stores applicant details and re-encoded photos in PostgreSQL, protects administration with HTTP Basic Authentication over HTTPS, requires CSRF protection for deletion, and deletes records after 180 days. Review and replace the baseline privacy notice with institution-approved wording before accepting applications.
 
-Do not commit database credentials, admin passwords, or real applicant data. The `.gitignore` excludes future uploads.
+Do not commit database credentials, admin passwords, or applicant data. The `.gitignore` excludes future uploads.
