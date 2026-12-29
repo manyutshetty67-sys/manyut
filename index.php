@@ -11,7 +11,7 @@ $csrfToken = app_csrf_token();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Admission Application</title>
+    <title><?= app_is_demo() ? "Student Admission Application Demo" : "Student Admission Application" ?></title>
     <link rel="stylesheet" href="style.css?v=5">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="script.js?v=5" defer></script>
@@ -22,7 +22,7 @@ $csrfToken = app_csrf_token();
         <header class="form-header">
             <span class="eyebrow">STUDENT PORTAL</span>
             <h1>Student Admission Application</h1>
-            <p>Please complete all the required information carefully.</p>
+            <p><?= app_is_demo() ? "Public preview only - application submissions are disabled." : "Please complete all the required information carefully." ?></p>
         </header>
 
         <?php if (app_is_demo()): ?>
@@ -171,7 +171,13 @@ $csrfToken = app_csrf_token();
             <div class="declaration">
                 <label>
                     <input type="checkbox" name="declaration" value="accepted" required>
-                    <span>I confirm that the information above is accurate and consent to its use for admission processing under the <a href="privacy.php">privacy notice</a>. Applications and photos are available only to authorized admissions staff and are deleted after 180 days.</span>
+                    <span>
+                        <?php if (app_is_demo()): ?>
+                            This demo does not collect application information. Do not enter real personal information.
+                        <?php else: ?>
+                            I confirm that the information above is accurate and consent to its use for admission processing under the <a href="privacy.php">privacy notice</a>. Applications and photos are available only to authorized admissions staff and are deleted after 180 days.
+                        <?php endif; ?>
+                    </span>
                 </label>
             </div>
 

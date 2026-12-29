@@ -9,18 +9,14 @@ app_send_security_headers();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacy Notice</title>
+    <title><?= app_is_demo() ? "Demo Privacy Notice" : "Privacy Notice" ?></title>
     <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="result-page">
     <main class="result-card privacy-card">
         <h1>Privacy Notice</h1>
-        <p class="result-message">This notice explains how the institution operating this portal handles admission applications.</p>
-        <?php if (app_is_demo()): ?>
-            <p class="demo-notice" role="note">
-                This public demo does not accept or store applications or photos. Do not enter real personal information.
-            </p>
-        <?php endif; ?>
+        <p class="result-message"><?= app_is_demo() ? "This demo does not accept or store applications or photos. Do not enter real personal information." : "This notice explains how the institution operating this portal handles admission applications." ?></p>
+        <?php if (!app_is_demo()): ?>
         <div class="privacy-copy">
             <h2>Information collected</h2>
             <p>We collect the details entered in the application form, including contact and guardian details, academic information, and the uploaded photo.</p>
@@ -37,6 +33,7 @@ app_send_security_headers();
             <h2>Questions</h2>
             <p>The institution operating this portal is responsible for the application data. For privacy questions, contact that institution through its official admissions channels.</p>
         </div>
+        <?php endif; ?>
         <a class="back-button" href="index.php">Back to Registration</a>
     </main>
 </body>
