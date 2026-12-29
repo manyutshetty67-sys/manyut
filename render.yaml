@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: student-admission
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health.php
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: ADMIN_USERNAME
+        value: admissions-admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: student-admission-db
+          property: connectionString
+
+  - type: cron
+    name: admissions-retention-cleanup
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    dockerCommand: php cleanup.php
+    schedule: "0 * * * *"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: student-admission-db
+          property: connectionString
+
+databases:
+  - name: student-admission-db
+    region: singapore
+    plan: 0.1c-256mb
+    databaseName: student_admissions
+    user: admission_app
+    ipAllowList: []

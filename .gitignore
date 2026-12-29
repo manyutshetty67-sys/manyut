@@ -1,2 +1,5 @@
 /uploads/*
 !/uploads/student_abf496bcdca858ecdae67b18.jpg
+.env
+.env.*
+!.env.example

@@ -1,146 +1,194 @@
 <?php
 declare(strict_types=1);
 
-function clean(string $key): string {
-    return trim((string)($_POST[$key] ?? ""));
-}
+require __DIR__ . "/bootstrap.php";
+app_send_security_headers();
 
-function e(string $value): string {
-    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, "UTF-8");
+function reject_submission(string $message, int $status = 422): never
+{
+    http_response_code($status);
+    header("Content-Type: text/plain; charset=UTF-8");
+    exit($message);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: index.php");
+    header("Location: index.php", true, 303);
     exit;
 }
 
+app_start_session();
+if (!app_csrf_is_valid()) {
+    reject_submission("Your form session expired. Please reload the form and try again.", 403);
+}
+
+if (($_POST["declaration"] ?? null) !== "accepted") {
+    reject_submission("Please accept the declaration and privacy notice before submitting.");
+}
+
 $fields = [
-    "Student Name" => clean("name"),
-    "USN" => clean("usn"),
-    "Date of Birth" => clean("dob"),
-    "Gender" => clean("gender"),
-    "Email Address" => clean("email"),
-    "Mobile Number" => clean("mobile"),
-    "Residential Address" => clean("address"),
-    "Parent / Guardian Name" => clean("guardian_name"),
-    "Guardian Mobile Number" => clean("guardian_mobile"),
-    "Emergency Contact Number" => clean("emergency_contact"),
-    "Previous Qualification" => clean("qualification"),
-    "Course" => clean("course"),
-    "Semester" => clean("semester"),
-    "Admission Year" => clean("admission_year"),
-    "Hobbies and Interests" => clean("hobbies")
+    "student_name" => post_value("name"),
+    "usn" => post_value("usn"),
+    "date_of_birth" => post_value("dob"),
+    "gender" => post_value("gender"),
+    "email" => post_value("email"),
+    "mobile" => post_value("mobile"),
+    "address" => post_value("address"),
+    "guardian_name" => post_value("guardian_name"),
+    "guardian_mobile" => post_value("guardian_mobile"),
+    "emergency_contact" => post_value("emergency_contact"),
+    "qualification" => post_value("qualification"),
+    "course" => post_value("course"),
+    "semester" => post_value("semester"),
+    "admission_year" => post_value("admission_year"),
+    "hobbies" => post_value("hobbies")
 ];
 
-$requiredKeys = [
-    "name", "usn", "dob", "gender", "email", "mobile", "address",
-    "guardian_name", "guardian_mobile", "emergency_contact",
+$requiredFields = [
+    "student_name", "usn", "date_of_birth", "gender", "email", "mobile",
+    "address", "guardian_name", "guardian_mobile", "emergency_contact",
     "qualification", "course", "semester", "admission_year"
 ];
 
-foreach ($requiredKeys as $key) {
-    if (clean($key) === "") {
-        http_response_code(422);
-        exit("Please go back and complete all required fields.");
+foreach ($requiredFields as $field) {
+    if ($fields[$field] === "") {
+        reject_submission("Please go back and complete all required fields.");
     }
 }
 
-if (!filter_var($fields["Email Address"], FILTER_VALIDATE_EMAIL)) {
-    http_response_code(422);
-    exit("Invalid email address. Please go back and try again.");
-}
-
-foreach (["Mobile Number", "Guardian Mobile Number", "Emergency Contact Number"] as $label) {
-    if (!preg_match('/^[0-9]{10}$/', $fields[$label])) {
-        http_response_code(422);
-        exit("Invalid mobile number. Please go back and enter 10 digits.");
-    }
-}
-
-if (($_POST["declaration"] ?? "") !== "accepted") {
-    http_response_code(422);
-    exit("Please accept the declaration before submitting.");
-}
-
-// Validate and save the uploaded photo.
-if (!isset($_FILES["photo"]) || $_FILES["photo"]["error"] !== UPLOAD_ERR_OK) {
-    http_response_code(422);
-    exit("Photo upload failed. Please go back and select a JPG or PNG photo.");
-}
-
-$photo = $_FILES["photo"];
-$maxSize = 2 * 1024 * 1024;
-
-if ($photo["size"] > $maxSize) {
-    http_response_code(422);
-    exit("Photo must be 2 MB or smaller.");
-}
-
-$imageInfo = @getimagesize($photo["tmp_name"]);
-if ($imageInfo === false) {
-    http_response_code(422);
-    exit("The uploaded file is not a valid image.");
-}
-
-$mime = $imageInfo["mime"] ?? "";
-$allowed = [
-    "image/jpeg" => "jpg",
-    "image/png" => "png"
+$maximumLengths = [
+    "student_name" => 80,
+    "usn" => 20,
+    "gender" => 20,
+    "email" => 120,
+    "address" => 500,
+    "guardian_name" => 80,
+    "qualification" => 40,
+    "course" => 100,
+    "semester" => 20,
+    "admission_year" => 4,
+    "hobbies" => 500
 ];
 
-if (!isset($allowed[$mime])) {
-    http_response_code(422);
-    exit("Only JPG and PNG photos are allowed.");
+foreach ($maximumLengths as $field => $maximumLength) {
+    if (mb_strlen($fields[$field]) > $maximumLength) {
+        reject_submission("One or more fields exceed the allowed length.");
+    }
 }
 
-$uploadDir = __DIR__ . DIRECTORY_SEPARATOR . "uploads";
-if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true)) {
-    http_response_code(500);
-    exit("Could not create the photo upload folder.");
+$allowedValues = [
+    "gender" => ["Male", "Female", "Other"],
+    "qualification" => ["SSLC", "PUC / 12th", "Diploma", "Other"],
+    "course" => [
+        "Computer Science and Engineering",
+        "Artificial Intelligence and Machine Learning",
+        "Electronics and Communication Engineering",
+        "Information Science and Engineering",
+        "Mechanical Engineering",
+        "Civil Engineering",
+        "Electrical and Electronics Engineering",
+        "Other"
+    ],
+    "semester" => [
+        "1st Semester", "2nd Semester", "3rd Semester", "4th Semester",
+        "5th Semester", "6th Semester", "7th Semester", "8th Semester"
+    ],
+    "admission_year" => ["2024", "2025", "2026", "2027", "2028"]
+];
+
+foreach ($allowedValues as $field => $values) {
+    if (!in_array($fields[$field], $values, true)) {
+        reject_submission("One or more selected values are invalid.");
+    }
 }
 
-$photoName = "student_" . bin2hex(random_bytes(12)) . "." . $allowed[$mime];
-$photoPath = $uploadDir . DIRECTORY_SEPARATOR . $photoName;
-
-if (!move_uploaded_file($photo["tmp_name"], $photoPath)) {
-    http_response_code(500);
-    exit("Could not save the uploaded photo. Please try again.");
+if (!filter_var($fields["email"], FILTER_VALIDATE_EMAIL)) {
+    reject_submission("Invalid email address. Please go back and try again.");
 }
 
-$photoUrl = "uploads/" . rawurlencode($photoName);
+foreach (["mobile", "guardian_mobile", "emergency_contact"] as $field) {
+    if (!preg_match('/^[0-9]{10}$/', $fields[$field])) {
+        reject_submission("Enter a valid 10-digit number in all mobile number fields.");
+    }
+}
+
+$dateOfBirth = DateTimeImmutable::createFromFormat("!Y-m-d", $fields["date_of_birth"]);
+$dateErrors = DateTimeImmutable::getLastErrors();
+if (
+    $dateOfBirth === false
+    || ($dateErrors !== false && ($dateErrors["warning_count"] > 0 || $dateErrors["error_count"] > 0))
+    || $dateOfBirth->format("Y-m-d") !== $fields["date_of_birth"]
+) {
+    reject_submission("Invalid date of birth.");
+}
+
+$photo = $_FILES["photo"] ?? null;
+if (
+    !is_array($photo)
+    || ($photo["error"] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
+    || !is_string($photo["tmp_name"] ?? null)
+    || !is_uploaded_file($photo["tmp_name"])
+) {
+    reject_submission("Photo upload failed. Please select a JPG or PNG photo.");
+}
+
+$maximumPhotoSize = 2 * 1024 * 1024;
+try {
+    $normalizedPhoto = normalize_uploaded_photo($photo["tmp_name"], $maximumPhotoSize);
+} catch (InvalidArgumentException $exception) {
+    reject_submission($exception->getMessage());
+} catch (RuntimeException $exception) {
+    error_log("Admission photo re-encoding failed.");
+    reject_submission("The photo could not be processed. Please try again.", 500);
+}
+
+$mime = $normalizedPhoto["mime"];
+$photoBytes = $normalizedPhoto["bytes"];
+
+$reference = bin2hex(random_bytes(8));
+
+try {
+    $database = app_db();
+    app_delete_expired_applications($database);
+    $statement = $database->prepare(
+        "INSERT INTO admission_applications (
+            reference, student_name, usn, date_of_birth, gender, email, mobile,
+            address, guardian_name, guardian_mobile, emergency_contact,
+            qualification, course, semester, admission_year, hobbies,
+            photo_mime, photo_data
+        ) VALUES (
+            :reference, :student_name, :usn, :date_of_birth, :gender, :email, :mobile,
+            :address, :guardian_name, :guardian_mobile, :emergency_contact,
+            :qualification, :course, :semester, :admission_year, :hobbies,
+            :photo_mime, decode(:photo_data, 'base64')
+        )"
+    );
+    $statement->execute([
+        ...$fields,
+        "reference" => $reference,
+        "photo_mime" => $mime,
+        "photo_data" => base64_encode($photoBytes)
+    ]);
+} catch (PDOException | RuntimeException $exception) {
+    error_log("Admission database operation failed: " . $exception->getMessage());
+    reject_submission("Admissions are temporarily unavailable. Please try again later.", 503);
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registration Successful</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <title>Registration Received</title>
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="result-page">
     <main class="result-card">
         <div class="result-icon" aria-hidden="true">✓</div>
-        <h1>Application Submitted Successfully!</h1>
-        <p class="result-message">Thank you. Your student admission application has been received.</p>
-        <div class="result-divider"></div>
-        <h2>Submitted Student Details</h2>
-        <div class="result-photo">
-            <img src="<?= e($photoUrl) ?>" alt="Student passport photo">
-        </div>
-
-        <div class="result-grid">
-            <?php foreach ($fields as $label => $value): ?>
-                <?php if ($value !== ""): ?>
-                    <div class="result-item <?= in_array($label, ["Residential Address", "Hobbies and Interests"], true) ? "result-full" : "" ?>">
-                        <span><?= e($label) ?></span>
-                        <strong><?= nl2br(e($value)) ?></strong>
-                    </div>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </div>
-
+        <h1>Application Received</h1>
+        <p class="result-message">Your application was stored securely. Keep this reference number for your records.</p>
+        <p class="application-reference"><?= e($reference) ?></p>
         <a class="back-button" href="index.php">Back to Registration</a>
-        <p class="result-footer">Student Admission Portal</p>
+        <p class="result-footer">Your application and photo will be deleted after 180 days.</p>
     </main>
 </body>
 </html>

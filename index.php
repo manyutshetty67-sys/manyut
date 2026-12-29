@@ -1,12 +1,20 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . "/bootstrap.php";
+app_send_security_headers();
+app_start_session();
+$csrfToken = app_csrf_token();
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Admission Application</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="script.js?v=4" defer></script>
+    <script src="script.js?v=5" defer></script>
 </head>
 <body>
 <main class="page-shell">
@@ -18,6 +26,7 @@
         </header>
 
         <form action="process.php" method="POST" enctype="multipart/form-data" id="regForm">
+            <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
             <section class="form-section">
                 <h2 class="section-title"><span>01</span> Personal Information</h2>
 
@@ -154,7 +163,7 @@
             <div class="declaration">
                 <label>
                     <input type="checkbox" name="declaration" value="accepted" required>
-                    <span>I hereby declare that the information provided above is true and correct to the best of my knowledge.</span>
+                    <span>I confirm that the information above is accurate and consent to its use for admission processing under the <a href="privacy.php">privacy notice</a>. Applications and photos are available only to authorized admissions staff and are deleted after 180 days.</span>
                 </label>
             </div>
 
